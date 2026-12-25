@@ -16,3 +16,6 @@
   repoURL: https://raw.githubusercontent.com/DefectDojo/django-DefectDojo/helm-charts
   chart: defectdojo
   version: 1.9.79
+- name: defectdojo-import
+  namespace: defectdojo
+  dir: platform/defectdojo-import
