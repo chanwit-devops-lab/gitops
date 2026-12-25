@@ -1,0 +1,9 @@
+# The operator promotes a new primary when a node dies, so it must not sit on
+# that node alone.
+replicaCount: 2
+topologySpreadConstraints:
+  - maxSkew: 1
+    topologyKey: kubernetes.io/hostname
+    whenUnsatisfiable: ScheduleAnyway
+    labelSelector:
+      matchLabels: { app.kubernetes.io/name: cloudnative-pg }
