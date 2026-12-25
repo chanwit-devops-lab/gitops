@@ -1,0 +1,17 @@
+{{- if .Values.database.enabled }}
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: {{ .Release.Name }}-db
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+    # Removing the app from Git must not delete its data.
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  instances: {{ .Values.database.instances }}
+  imageName: {{ .Values.database.image }}
+  storage: { size: {{ .Values.database.storage }} }
+  resources: {{- toYaml .Values.database.resources | nindent 4 }}
+  bootstrap:
+    initdb: { database: app, owner: app }
+{{- end }}

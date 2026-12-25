@@ -1,0 +1,27 @@
+# Everything an app may change. Security settings are fixed in the templates.
+components: {}
+  # back:
+  #   image: ghcr.io/org/name@sha256:...   (a digest is required)
+  #   port: 8000
+  #   paths: ["/api"]                       (public path prefixes)
+  #   livenessPath: /healthz
+  #   readinessPath: /readyz
+  #   replicas: 2                           (ignored when autoscaling is set)
+  #   autoscaling: { min: 2, max: 6, cpu: 60 }
+  #   database: true                        (injects DATABASE_URL)
+  #   migrate: ["alembic", "upgrade", "head"]
+  #   env: { KEY: value }
+  #   resources: {}
+
+database:
+  enabled: false
+  instances: 1
+  storage: 1Gi
+  image: ghcr.io/cloudnative-pg/postgresql:18-minimal-trixie@sha256:ab3f69f6704b134a409636e74c0f7f6c6550826511687d9ae720ff0488612da0
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { memory: 384Mi }
+
+gateway:
+  name: public
+  namespace: envoy-gateway-system
