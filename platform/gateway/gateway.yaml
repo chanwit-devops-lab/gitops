@@ -10,6 +10,14 @@ spec:
     type: Kubernetes
     kubernetes:
       envoyDeployment:
+        replicas: 2 # on different nodes, so losing one node leaves the entry point up
+        pod:
+          topologySpreadConstraints:
+            - maxSkew: 1
+              topologyKey: kubernetes.io/hostname
+              whenUnsatisfiable: ScheduleAnyway
+              labelSelector:
+                matchLabels: { gateway.envoyproxy.io/owning-gateway-name: public }
         container:
           resources:
             requests: { cpu: 50m, memory: 96Mi }
