@@ -1,0 +1,6 @@
+# Runs the Kafka cluster in platform/kafka.
+watchNamespaces: [observability]
+nodeSelector: { pool: general }
+resources:
+  requests: { cpu: 50m, memory: 256Mi }
+  limits: { memory: 384Mi }

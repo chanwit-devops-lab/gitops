@@ -11,6 +11,9 @@ presets:
   kubeletMetrics: { enabled: true }
 tolerations:
   - operator: Exists
+podAnnotations:
+  prometheus.io/scrape: "true"
+  prometheus.io/port: "8888"
 extraEnvs:
   - name: CLUSTER_NAME
     value: "{{ .Values.global.clusterName }}"
@@ -32,6 +35,7 @@ config:
     zipkin: null
     file_log:
       start_at: beginning
+      retry_on_failure: { enabled: true } # wait instead of dropping when memory is short
     kubelet_stats:
       insecure_skip_verify: true # kind kubelets use self-signed certificates
     prometheus:
@@ -92,7 +96,10 @@ config:
     otlp_grpc:
       endpoint: observability-control-plane:30417
       tls: { insecure: true }
+      timeout: 15s # longer than the gateway waits for Kafka
+      # Never give up. A full queue stops the file reader, and logs wait on disk.
       retry_on_failure: { max_elapsed_time: 0s }
+      sending_queue: { block_on_overflow: true }
   service:
     pipelines:
       logs:
