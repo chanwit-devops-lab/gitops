@@ -1,0 +1,26 @@
+# Shared by every environment. Images are set per environment.
+components:
+  back:
+    port: 8000
+    paths: ["/api"]
+    livenessPath: /healthz
+    readinessPath: /readyz
+    metricsPath: /metrics
+    database: true
+    migrate: ["alembic", "upgrade", "head"]
+    env:
+      COOKIE_SECURE: "false" # the lab serves plain HTTP on localhost
+    resources:
+      requests: { cpu: 50m, memory: 128Mi }
+      limits: { memory: 256Mi }
+  front:
+    port: 8080
+    paths: ["/"]
+    livenessPath: /healthz
+    readinessPath: /healthz
+    resources:
+      requests: { cpu: 10m, memory: 16Mi }
+      limits: { memory: 64Mi }
+
+database:
+  enabled: true

@@ -7,6 +7,8 @@ a merge to `main` is a deployment and a revert is a rollback.
 |---|---|
 | `bootstrap/` | Argo CD projects, repositories and ApplicationSets, synced by the root Application |
 | `clusters/<cluster>/addons.yaml` | Which platform components a cluster runs, and their versions |
+| `charts/web-app/` | Standard chart for web applications |
+| `apps/<app>/` | Shared values, plus one file per environment (`nonprod.yaml`, `prod.yaml`) |
 | `platform/<component>/` | Shared values. `values-<cluster>.yaml` overrides them for one cluster |
 
 To add a component, create `platform/<component>/` and list it in the
