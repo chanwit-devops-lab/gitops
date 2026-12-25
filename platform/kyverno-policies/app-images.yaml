@@ -39,6 +39,9 @@ spec:
         apiVersions: [v1]
         operations: [CREATE, UPDATE]
         resources: [pods]
+  # In the kyverno namespace. Signatures are as private as the image.
+  credentials:
+    secrets: [ghcr-pull]
   matchImageReferences:
     - glob: ghcr.io/chanwit-devops-lab/*
   attestors:

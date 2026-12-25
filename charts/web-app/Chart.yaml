@@ -2,4 +2,4 @@ apiVersion: v2
 name: web-app
 description: Standard chart for a web application with a front end, an API and a PostgreSQL database
 type: application
-version: 1.1.0
+version: 1.2.0

@@ -16,6 +16,11 @@
   repoURL: https://cloudnative-pg.github.io/charts
   chart: cloudnative-pg
   version: 0.30.0
+- name: external-secrets
+  namespace: external-secrets
+  repoURL: https://charts.external-secrets.io
+  chart: external-secrets
+  version: 3.0.0
 - name: kyverno
   namespace: kyverno
   repoURL: https://kyverno.github.io/kyverno
