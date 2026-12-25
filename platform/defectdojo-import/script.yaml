@@ -1,0 +1,98 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: defectdojo-import
+  namespace: defectdojo
+data:
+  import.py: |
+    """Copy the latest GitHub code scanning results of each repo to DefectDojo."""
+    import json
+    import os
+    import ssl
+    import sys
+    import urllib.parse
+    import urllib.request
+    import uuid
+
+    GITHUB = "https://api.github.com"
+    ORG = os.environ["GITHUB_ORG"]
+    REPOS = os.environ["GITHUB_REPOS"].split()
+    DOJO = os.environ["DEFECTDOJO_URL"].rstrip("/")
+
+    tls = ssl.create_default_context()
+    if os.environ.get("EXTRA_CA_FILE"):
+        tls.load_verify_locations(os.environ["EXTRA_CA_FILE"])
+        # Proxy CAs often miss extensions that strict mode requires.
+        tls.verify_flags &= ~ssl.VERIFY_X509_STRICT
+
+
+    def call(url, headers, data=None):
+        request = urllib.request.Request(url, data=data, headers=headers)
+        with urllib.request.urlopen(request, timeout=120, context=tls) as response:
+            return json.load(response)
+
+
+    def github(path, accept="application/vnd.github+json"):
+        return call(f"{GITHUB}{path}", {
+            "Accept": accept,
+            "Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}",
+            "User-Agent": "defectdojo-import",
+        })
+
+
+    def latest_analyses(repo):
+        query = urllib.parse.urlencode({"ref": "refs/heads/main", "per_page": 100})
+        latest = {}
+        for analysis in github(f"/repos/{ORG}/{repo}/code-scanning/analyses?{query}"):
+            latest.setdefault(analysis["category"], analysis)  # newest first
+        return latest
+
+
+    def reimport(token, fields, sarif):
+        boundary = uuid.uuid4().hex
+        parts = [
+            f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'
+            for k, v in fields.items()
+        ]
+        parts.append(
+            f'--{boundary}\r\nContent-Disposition: form-data; name="file"; '
+            f'filename="results.sarif"\r\nContent-Type: application/json\r\n\r\n'
+            f"{json.dumps(sarif)}\r\n--{boundary}--\r\n"
+        )
+        return call(f"{DOJO}/api/v2/reimport-scan/", {
+            "Authorization": f"Token {token}",
+            "Content-Type": f"multipart/form-data; boundary={boundary}",
+        }, "".join(parts).encode())
+
+
+    def main():
+        login = json.dumps({
+            "username": "admin", "password": os.environ["DEFECTDOJO_PASSWORD"],
+        }).encode()
+        token = call(f"{DOJO}/api/v2/api-token-auth/",
+                     {"Content-Type": "application/json"}, login)["token"]
+        failed = 0
+        for repo in REPOS:
+            try:
+                for category, analysis in sorted(latest_analyses(repo).items()):
+                    sarif = github(f"/repos/{ORG}/{repo}/code-scanning/analyses/{analysis['id']}",
+                                   "application/sarif+json")
+                    result = reimport(token, {
+                        "scan_type": "SARIF",
+                        "product_type_name": ORG,
+                        "product_name": repo,
+                        "engagement_name": "main",
+                        "test_title": category,
+                        "auto_create_context": "true",
+                        "close_old_findings": "true",
+                        "branch_tag": "main",
+                        "commit_hash": analysis["commit_sha"],
+                    }, sarif)
+                    print(f"{repo} {category}: sent {analysis['results_count']}, test {result.get('test')}")
+            except OSError as error:  # includes HTTP errors
+                failed += 1
+                print(f"{repo}: {error}", file=sys.stderr)
+        sys.exit(1 if failed else 0)
+
+
+    main()

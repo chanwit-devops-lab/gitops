@@ -1,0 +1,56 @@
+# Suspended until the Secret github-token exists. It must hold a token that can
+# only read code scanning results, such as one from a GitHub App.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: defectdojo-import
+  namespace: defectdojo
+spec:
+  suspend: true
+  schedule: "17 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 900
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            seccompProfile: { type: RuntimeDefault }
+          containers:
+            - name: import
+              image: python:3.14-alpine@sha256:9d944bbbe74e157fd2489f44c5217fdf29c5edde90a11f1a99626570ae0ce193
+              command: ["python", "-I", "/scripts/import.py"]
+              env:
+                - { name: GITHUB_ORG, value: chanwit-devops-lab }
+                - { name: GITHUB_REPOS, value: app gitops infra-live terraform-modules }
+                - { name: DEFECTDOJO_URL, value: http://defectdojo-django }
+                - { name: EXTRA_CA_FILE, value: /etc/ssl/certs/extra-ca.pem }
+                - name: GITHUB_TOKEN
+                  valueFrom:
+                    secretKeyRef: { name: github-token, key: token }
+                - name: DEFECTDOJO_PASSWORD
+                  valueFrom:
+                    secretKeyRef: { name: defectdojo, key: DD_ADMIN_PASSWORD }
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: { drop: [ALL] }
+              resources:
+                requests: { cpu: 10m, memory: 64Mi }
+                limits: { memory: 256Mi }
+              volumeMounts:
+                - { name: scripts, mountPath: /scripts, readOnly: true }
+                - { name: extra-ca, mountPath: /etc/ssl/certs/extra-ca.pem, readOnly: true }
+          volumes:
+            - name: scripts
+              configMap: { name: defectdojo-import }
+            - name: extra-ca
+              hostPath: { path: /etc/ssl/certs/extra-ca.pem, type: File }
