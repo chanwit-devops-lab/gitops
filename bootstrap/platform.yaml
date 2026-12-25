@@ -1,6 +1,7 @@
 # One Application per entry in clusters/<cluster>/addons.yaml.
 #   chart entry: a Helm chart, with values from platform/<name>/values.yaml and
-#                optionally platform/<name>/values-<cluster>.yaml
+#                optionally platform/<name>/values-<cluster>.yaml. Every chart gets
+#                the cluster name as global.clusterName
 #   path entry:  a directory in this repo
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
@@ -51,6 +52,9 @@ spec:
             releaseName: {{ .name }}
             ignoreMissingValueFiles: true
             skipTests: true
+            parameters:
+              - name: global.clusterName
+                value: {{ .path.basename }}
             valueFiles:
               - $values/platform/{{ .name }}/values.yaml
               - $values/platform/{{ .name }}/values-{{ .path.basename }}.yaml

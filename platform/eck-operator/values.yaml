@@ -1,0 +1,6 @@
+webhook:
+  enabled: false # optional; it rewrites its own configuration, which Argo CD would revert
+nodeSelector: { pool: general }
+resources:
+  requests: { cpu: 25m, memory: 128Mi }
+  limits: { cpu: null, memory: 512Mi }
