@@ -1,0 +1,52 @@
+# One Application per apps/<app>/<env>.yaml, deployed to the app-<env> cluster.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: apps
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: https://github.com/chanwit-devops-lab/gitops.git
+        revision: main
+        files:
+          - path: apps/*/nonprod.yaml
+          - path: apps/*/prod.yaml
+  template:
+    metadata:
+      name: '{{ .path.basename }}-{{ trimSuffix ".yaml" .path.filename }}'
+      labels:
+        cluster: 'app-{{ trimSuffix ".yaml" .path.filename }}'
+    spec:
+      project: apps
+      source:
+        repoURL: https://github.com/chanwit-devops-lab/gitops.git
+        targetRevision: main
+        path: charts/web-app
+        helm:
+          releaseName: "{{ .path.basename }}"
+          valueFiles:
+            - "/apps/{{ .path.basename }}/values.yaml"
+            - "/{{ .path.path }}/{{ .path.filename }}"
+      destination:
+        name: 'app-{{ trimSuffix ".yaml" .path.filename }}'
+        namespace: "{{ .path.basename }}"
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        managedNamespaceMetadata:
+          labels:
+            gateway-access: "true"
+            pod-security.kubernetes.io/enforce: restricted
+        syncOptions:
+          - CreateNamespace=true
+          - ServerSideApply=true
+        retry:
+          limit: 10
+          backoff:
+            duration: 10s
+            factor: 2
+            maxDuration: 3m

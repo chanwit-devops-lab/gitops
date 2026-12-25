@@ -1,0 +1,7 @@
+components:
+  back:
+    image: ghcr.io/chanwit-devops-lab/vote-back:sha-90ab2e2837b9@sha256:8b2ff679b6916bd749d27fec91b1d1a783bbc7750243dd3ae195e88a824e1233
+    replicas: 1
+  front:
+    image: ghcr.io/chanwit-devops-lab/vote-front:sha-90ab2e2837b9@sha256:01ead6d34a842b17cdab7a59e86eb2671a39179f2478ee3197f48f0492956b68
+    replicas: 1

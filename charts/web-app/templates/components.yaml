@@ -100,12 +100,12 @@ spec:
 {{- end }}
 {{- with $c.migrate }}
 ---
-# Runs before the new version is rolled out. The name follows the image, so a
-# new image gets a new Job.
+# Runs before the new version is rolled out. Jobs are immutable, so the name
+# follows the component's values and the chart version: any change is a new Job.
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: {{ $full }}-migrate-{{ $image | sha256sum | trunc 8 }}
+  name: {{ $full }}-migrate-{{ printf "%s%s" (toJson $c) $.Chart.Version | sha256sum | trunc 8 }}
   annotations:
     argocd.argoproj.io/sync-wave: "1"
 spec:
