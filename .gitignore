@@ -1,0 +1,7 @@
+.rendered/
+__pycache__/
+*.pem
+*.crt
+*.key
+kubeconfig*
+.DS_Store

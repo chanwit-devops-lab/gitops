@@ -1,0 +1,45 @@
+# Terraform installs Argo CD once and creates the ca-bundle ConfigMap; Argo CD
+# keeps itself in this state afterwards.
+configs:
+  params:
+    server.insecure: true # only published on 127.0.0.1
+dex:
+  enabled: false
+notifications:
+  enabled: false
+server:
+  service:
+    type: NodePort
+    nodePortHttp: 30100
+  resources:
+    requests: { cpu: 25m, memory: 64Mi }
+    limits: { memory: 256Mi }
+controller:
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { memory: 1Gi }
+applicationSet:
+  resources:
+    requests: { cpu: 25m, memory: 64Mi }
+    limits: { memory: 256Mi }
+redis:
+  resources:
+    requests: { cpu: 25m, memory: 32Mi }
+    limits: { memory: 128Mi }
+repoServer:
+  env:
+    - name: SSL_CERT_FILE
+      value: /etc/devops-lab-ca/ca-bundle.pem
+    - name: GIT_SSL_CAINFO
+      value: /etc/devops-lab-ca/ca-bundle.pem
+  volumes:
+    - name: ca-bundle
+      configMap:
+        name: ca-bundle
+  volumeMounts:
+    - name: ca-bundle
+      mountPath: /etc/devops-lab-ca
+      readOnly: true
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { memory: 768Mi }
