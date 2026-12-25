@@ -17,7 +17,7 @@ KUBE_VERSION = "1.35.8"
 
 def helm(name, namespace, chart_args, value_files, target):
     cmd = ["helm", "template", name, *chart_args, "--namespace", namespace,
-           "--kube-version", KUBE_VERSION, "--include-crds"]
+           "--kube-version", KUBE_VERSION, "--include-crds", "--skip-tests"]
     for f in value_files:
         if f.exists():
             cmd += ["--values", str(f)]
