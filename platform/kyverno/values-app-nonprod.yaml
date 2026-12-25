@@ -1,0 +1,21 @@
+# Signature checks call the registry and Sigstore through a TLS-inspecting
+# proxy. The kind nodes already hold its CA, and Go trusts every file in
+# /etc/ssl/certs, so it is added next to the bundle in the image.
+admissionController:
+  extraVolumes: &volumes
+    - name: extra-ca
+      hostPath:
+        path: /etc/ssl/certs/extra-ca.pem
+        type: File
+  container:
+    extraVolumeMounts: &mounts
+      - name: extra-ca
+        mountPath: /etc/ssl/certs/extra-ca.pem
+        readOnly: true
+  extraVolumeMounts: *mounts
+backgroundController:
+  extraVolumes: *volumes
+  extraVolumeMounts: *mounts
+reportsController:
+  extraVolumes: *volumes
+  extraVolumeMounts: *mounts
