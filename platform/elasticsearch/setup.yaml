@@ -1,10 +1,11 @@
 # One Elasticsearch node cannot hold replicas, and the lab keeps logs for 3 days.
+# Kibana gets a data view, which the links from Grafana open.
 # Not a hook: Argo CD would wait for it before it retries a failed Elasticsearch,
 # which this Job itself waits for.
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: elasticsearch-index-settings
+  name: elastic-setup
   namespace: observability
   annotations:
     argocd.argoproj.io/sync-options: Force=true,Replace=true # Jobs are immutable
@@ -25,17 +26,19 @@ spec:
           command: [sh, -ec]
           args:
             - |
-              put() {
+              send() {
                 printf 'user = "elastic:%s"\n' "$ELASTIC_PASSWORD" |
                   curl --config - --silent --show-error --fail-with-body --cacert /ca/ca.crt \
                     --retry 30 --retry-delay 10 --retry-all-errors \
-                    -X PUT -H 'Content-Type: application/json' -d "$2" \
-                    "https://elasticsearch-es-http:9200/$1"
+                    -X "$1" -H 'Content-Type: application/json' -H 'kbn-xsrf: setup' -d "$3" "$2"
                 echo
               }
-              put _component_template/logs@custom \
+              es=https://elasticsearch-es-http:9200
+              send PUT $es/_component_template/logs@custom \
                 '{"template":{"settings":{"index":{"number_of_replicas":0,"lifecycle":{"prefer_ilm":false}}},"lifecycle":{"data_retention":"3d"}}}'
-              put 'logs-*/_settings?allow_no_indices=true&expand_wildcards=all' '{"index":{"number_of_replicas":0}}'
+              send PUT "$es/logs-*/_settings?allow_no_indices=true&expand_wildcards=all" '{"index":{"number_of_replicas":0}}'
+              send POST http://kibana-kb-http:5601/api/data_views/data_view \
+                '{"override":true,"data_view":{"id":"logs","name":"Logs","title":"logs-*","timeFieldName":"@timestamp"}}'
           env:
             - name: ELASTIC_PASSWORD
               valueFrom:

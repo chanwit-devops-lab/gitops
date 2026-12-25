@@ -8,6 +8,11 @@ resources:
 grafana.ini:
   server: { root_url: http://127.0.0.1:7102 }
   analytics: { reporting_enabled: false, check_for_updates: false, check_for_plugin_updates: false }
+  dashboards: { default_home_dashboard_path: /var/lib/grafana/dashboards/default/platform.json }
+extraSecretMounts:
+  - { name: elasticsearch-reader, secretName: elasticsearch-reader, mountPath: /etc/elasticsearch-reader, readOnly: true }
+  - { name: elasticsearch-ca, secretName: elasticsearch-es-http-certs-public, mountPath: /etc/elasticsearch-ca, readOnly: true }
+# In data source settings, $$ is a literal $. Grafana replaces the rest itself.
 datasources:
   datasources.yaml:
     apiVersion: 1
@@ -21,3 +26,45 @@ datasources:
         uid: tempo
         type: tempo
         url: http://tempo:3200
+        jsonData:
+          # Each span gets a button that opens the logs of its trace.
+          tracesToLogsV2:
+            datasourceUid: elasticsearch
+            spanStartTimeShift: -5m
+            spanEndTimeShift: 5m
+            customQuery: true
+            query: 'trace_id:"$${__trace.traceId}"'
+      - name: Elasticsearch
+        uid: elasticsearch
+        type: elasticsearch
+        url: https://elasticsearch-es-http:9200
+        basicAuth: true
+        basicAuthUser: log-reader
+        secureJsonData:
+          basicAuthPassword: $__file{/etc/elasticsearch-reader/password}
+          tlsCACert: $__file{/etc/elasticsearch-ca/ca.crt}
+        jsonData:
+          tlsAuthWithCACert: true
+          index: logs-*
+          timeField: "@timestamp"
+          logMessageField: body.text
+          logLevelField: severity_text
+          # Each log line links to the same trace in Kibana, and back to Tempo.
+          dataLinks:
+            - field: ^trace_id$
+              urlDisplayLabel: Open in Kibana
+              url: "http://127.0.0.1:7101/app/discover#/?_g=(time:(from:now-3d,to:now))&_a=(columns:!(severity_text,resource.attributes.k8s.pod.name,body.text),dataSource:(dataViewId:logs,type:dataView),query:(language:kuery,query:'trace_id:%22$${__value.raw}%22'))"
+            - field: ^trace_id$
+              urlDisplayLabel: Open trace
+              datasourceUid: tempo
+              url: "$${__value.raw}"
+dashboardProviders:
+  dashboardproviders.yaml:
+    apiVersion: 1
+    providers:
+      - name: default
+        type: file
+        disableDeletion: true
+        editable: false
+        options: { path: /var/lib/grafana/dashboards/default }
+dashboardsConfigMaps: { default: grafana-dashboards }

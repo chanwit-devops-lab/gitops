@@ -6,7 +6,7 @@ metadata:
 spec:
   version: 9.6.0
   auth:
-    fileRealm: [{ secretName: otel-writer }]
+    fileRealm: [{ secretName: otel-writer }, { secretName: elasticsearch-reader }]
     roles: [{ secretName: elasticsearch-roles }]
   nodeSets:
     - name: default
@@ -42,3 +42,8 @@ stringData:
       indices:
         - names: ["logs-*"]
           privileges: [auto_configure, create_doc]
+    log_reader:
+      cluster: [monitor]
+      indices:
+        - names: ["logs-*"]
+          privileges: [read, view_index_metadata]

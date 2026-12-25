@@ -9,6 +9,7 @@ spec:
   elasticsearchRef: { name: elasticsearch }
   config:
     server.publicBaseUrl: http://127.0.0.1:7101
+    xpack.alertzero.enabled: false # its indices want a replica, which one node cannot hold
     telemetry.optIn: false
     telemetry.allowChangingOptInStatus: false
   http:

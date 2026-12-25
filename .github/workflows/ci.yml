@@ -26,12 +26,24 @@ jobs:
 
       - name: Validate against Kubernetes and CRD schemas
         run: |
-          docker run --rm -v "$PWD/.rendered:/rendered:ro" \
-            ghcr.io/yannh/kubeconform:v0.8.0@sha256:faffaf43f95aa6425306e1ab8d6fcad72acb9049158f38e574c085ea1ec0f64e \
-            -strict -summary -kubernetes-version 1.35.8 -skip CustomResourceDefinition \
-            -schema-location default \
-            -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
-            /rendered
+          mkdir -m 777 "$RUNNER_TEMP/schemas"
+          validate() {
+            docker run --rm -v "$PWD/.rendered:/rendered:ro" -v "$RUNNER_TEMP/schemas:/schemas" \
+              ghcr.io/yannh/kubeconform:v0.8.0@sha256:faffaf43f95aa6425306e1ab8d6fcad72acb9049158f38e574c085ea1ec0f64e \
+              -strict -summary -kubernetes-version 1.35.8 -skip CustomResourceDefinition -cache /schemas \
+              -schema-location default \
+              -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
+              /rendered
+          }
+          # GitHub sometimes refuses a schema download. Retry only then, and keep
+          # the schemas that did arrive.
+          for attempt in 1 2 3; do
+            if validate > result.txt; then cat result.txt; exit 0; fi
+            cat result.txt
+            grep -q 'failed downloading schema' result.txt || exit 1
+            sleep $((attempt * 15))
+          done
+          exit 1
 
   secrets:
     permissions:
