@@ -23,6 +23,9 @@ django:
     appSettings:
       processes: 2
       threads: 4
+      # uWSGI reserves memory per possible open file, and kind nodes allow about
+      # a billion of them, which exceeds any memory limit.
+      maxFd: 65536
     resources:
       requests: { cpu: 100m, memory: 512Mi }
       limits: { memory: 1536Mi }
