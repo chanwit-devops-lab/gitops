@@ -1,0 +1,5 @@
+args:
+  - --kubelet-insecure-tls # kind kubelets use self-signed certificates
+resources:
+  requests: { cpu: 25m, memory: 48Mi }
+  limits: { memory: 128Mi }

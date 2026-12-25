@@ -1,0 +1,33 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: platform
+  namespace: argocd
+spec:
+  description: Components run by the platform team on every cluster
+  sourceRepos: ["*"]
+  destinations:
+    - name: "*"
+      server: "*"
+      namespace: "*"
+  clusterResourceWhitelist:
+    - group: "*"
+      kind: "*"
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: apps
+  namespace: argocd
+spec:
+  description: Product applications, limited to the app clusters and their own namespaces
+  sourceRepos:
+    - https://github.com/chanwit-devops-lab/gitops.git
+  destinations:
+    - name: app-nonprod
+      namespace: vote
+    - name: app-prod
+      namespace: vote
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace

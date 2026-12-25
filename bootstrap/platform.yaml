@@ -1,0 +1,63 @@
+# One Application per entry in clusters/<cluster>/addons.yaml.
+#   chart entry: a Helm chart, with values from platform/<name>/values.yaml and
+#                optionally platform/<name>/values-<cluster>.yaml
+#   path entry:  a directory in this repo
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: platform
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: https://github.com/chanwit-devops-lab/gitops.git
+        revision: main
+        files:
+          - path: clusters/*/addons.yaml
+  template:
+    metadata:
+      name: "{{ .path.basename }}-{{ .name }}"
+      labels:
+        cluster: "{{ .path.basename }}"
+    spec:
+      project: platform
+      destination:
+        name: "{{ .path.basename }}"
+        namespace: "{{ .namespace }}"
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
+          - ServerSideApply=true
+          - SkipDryRunOnMissingResource=true
+        retry:
+          limit: 20
+          backoff:
+            duration: 10s
+            factor: 2
+            maxDuration: 3m
+  templatePatch: |
+    spec:
+      sources:
+      {{- if hasKey . "chart" }}
+        - repoURL: {{ .repoURL }}
+          chart: {{ .chart }}
+          targetRevision: "{{ .version }}"
+          helm:
+            releaseName: {{ .name }}
+            ignoreMissingValueFiles: true
+            valueFiles:
+              - $values/platform/{{ .name }}/values.yaml
+              - $values/platform/{{ .name }}/values-{{ .path.basename }}.yaml
+        - repoURL: https://github.com/chanwit-devops-lab/gitops.git
+          targetRevision: main
+          ref: values
+      {{- else }}
+        - repoURL: https://github.com/chanwit-devops-lab/gitops.git
+          targetRevision: main
+          path: {{ .dir }}
+      {{- end }}
