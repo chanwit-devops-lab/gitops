@@ -1,0 +1,54 @@
+# The three Secrets come from OpenBao, see platform/defectdojo-config.
+host: 127.0.0.1
+siteUrl: http://127.0.0.1:7103
+alternativeHosts:
+  - localhost
+  - defectdojo-django
+imagePullPolicy: IfNotPresent
+trackConfig: enabled
+disableHooks: true # Helm hooks; Argo CD orders the resources itself
+initializer:
+  staticName: true
+  keepSeconds: 0
+  jobAnnotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { memory: 1Gi }
+django:
+  ingress:
+    enabled: false
+  uwsgi:
+    appSettings:
+      processes: 2
+      threads: 4
+    resources:
+      requests: { cpu: 100m, memory: 512Mi }
+      limits: { memory: 1536Mi }
+  nginx:
+    resources:
+      requests: { cpu: 10m, memory: 32Mi }
+      limits: { memory: 128Mi }
+celery:
+  beat:
+    resources:
+      requests: { cpu: 25m, memory: 192Mi }
+      limits: { memory: 512Mi }
+  worker:
+    resources:
+      requests: { cpu: 100m, memory: 256Mi }
+      limits: { memory: 1Gi }
+postgresql:
+  primary:
+    persistence:
+      size: 2Gi
+    resources:
+      requests: { cpu: 50m, memory: 128Mi }
+      limits: { memory: 512Mi }
+valkey:
+  persistence:
+    size: 1Gi
+  resources:
+    requests: { cpu: 10m, memory: 32Mi }
+    limits: { memory: 128Mi }
