@@ -1,0 +1,3 @@
+# Running proxies keep working without the controller, but new ones need it.
+deployment:
+  replicas: 2

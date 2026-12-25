@@ -12,6 +12,12 @@ spec:
   imageName: {{ .Values.database.image }}
   storage: { size: {{ .Values.database.storage }} }
   resources: {{- toYaml .Values.database.resources | nindent 4 }}
+  {{- if gt (int .Values.database.instances) 2 }}
+  # A write counts only once a second instance has it, so losing the primary
+  # loses no confirmed write. Below three instances, losing one would stop writes.
+  postgresql:
+    synchronous: { method: any, number: 1, dataDurability: required, failoverQuorum: true }
+  {{- end }}
   bootstrap:
     initdb: { database: app, owner: app }
 {{- end }}
