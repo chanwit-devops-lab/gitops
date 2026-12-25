@@ -8,3 +8,11 @@
   repoURL: https://charts.external-secrets.io
   chart: external-secrets
   version: 3.0.0
+- name: defectdojo-config
+  namespace: defectdojo
+  dir: platform/defectdojo-config
+- name: defectdojo
+  namespace: defectdojo
+  repoURL: https://raw.githubusercontent.com/DefectDojo/django-DefectDojo/helm-charts
+  chart: defectdojo
+  version: 1.9.79
