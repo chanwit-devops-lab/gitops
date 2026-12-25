@@ -1,12 +1,13 @@
 # One Elasticsearch node cannot hold replicas, and the lab keeps logs for 3 days.
+# Not a hook: Argo CD would wait for it before it retries a failed Elasticsearch,
+# which this Job itself waits for.
 apiVersion: batch/v1
 kind: Job
 metadata:
   name: elasticsearch-index-settings
   namespace: observability
   annotations:
-    argocd.argoproj.io/hook: Sync
-    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    argocd.argoproj.io/sync-options: Force=true,Replace=true # Jobs are immutable
 spec:
   backoffLimit: 20
   template:
