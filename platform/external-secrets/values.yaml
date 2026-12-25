@@ -1,0 +1,9 @@
+# OpenBao checks a login by calling this cluster with the caller's own token.
+systemAuthDelegator: true
+resources: &resources
+  requests: { cpu: 10m, memory: 64Mi }
+  limits: { memory: 256Mi }
+webhook:
+  resources: *resources
+certController:
+  resources: *resources

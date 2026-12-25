@@ -50,6 +50,7 @@ spec:
           helm:
             releaseName: {{ .name }}
             ignoreMissingValueFiles: true
+            skipTests: true
             valueFiles:
               - $values/platform/{{ .name }}/values.yaml
               - $values/platform/{{ .name }}/values-{{ .path.basename }}.yaml

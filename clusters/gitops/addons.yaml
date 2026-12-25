@@ -8,3 +8,8 @@
   repoURL: https://kubernetes-sigs.github.io/metrics-server
   chart: metrics-server
   version: 3.14.0
+- name: openbao
+  namespace: openbao
+  repoURL: https://openbao.github.io/openbao-helm
+  chart: openbao
+  version: 0.30.9

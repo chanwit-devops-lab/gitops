@@ -1,0 +1,10 @@
+- name: metrics-server
+  namespace: kube-system
+  repoURL: https://kubernetes-sigs.github.io/metrics-server
+  chart: metrics-server
+  version: 3.14.0
+- name: external-secrets
+  namespace: external-secrets
+  repoURL: https://charts.external-secrets.io
+  chart: external-secrets
+  version: 3.0.0
