@@ -1,0 +1,12 @@
+components:
+  back:
+    image: ghcr.io/chanwit-devops-lab/vote-back:sha-d90d3f7c20f8@sha256:2b733ac27de40772ea4819b4b0a4a308577f42e9bae964f9ec21bca7202bd858
+    autoscaling: { min: 2, max: 6, cpu: 60 }
+    resources:
+      requests: { cpu: 100m } # an idle pod uses about 20m, and starting one much more
+  front:
+    image: ghcr.io/chanwit-devops-lab/vote-front:sha-d90d3f7c20f8@sha256:57cfe760f73d3cbc60f37a76d4f2a47c20d1ec6665119981481efe6ec4f05a98
+    replicas: 2
+
+database:
+  instances: 3
