@@ -4,6 +4,9 @@ mode: deployment
 image:
   repository: otel/opentelemetry-collector-contrib
 nodeSelector: { pool: general }
+podAnnotations:
+  prometheus.io/scrape: "true"
+  prometheus.io/port: "8888"
 service:
   type: NodePort
 ports:
@@ -16,23 +19,19 @@ ports:
 resources:
   requests: { cpu: 50m, memory: 128Mi }
   limits: { memory: 512Mi }
-extraEnvs:
-  - name: ES_PASSWORD
-    valueFrom:
-      secretKeyRef: { name: otel-writer, key: password }
 extraVolumes:
-  - name: elasticsearch-ca
+  - name: kafka-ca
     secret:
-      secretName: elasticsearch-es-http-certs-public
+      secretName: kafka-cluster-ca-cert
       items: [{ key: ca.crt, path: ca.crt }]
+  - name: kafka-user
+    secret:
+      secretName: otel-gateway
+      items: [{ key: user.crt, path: user.crt }, { key: user.key, path: user.key }]
 extraVolumeMounts:
-  - { name: elasticsearch-ca, mountPath: /etc/elasticsearch-ca, readOnly: true }
+  - { name: kafka-ca, mountPath: /etc/kafka-ca, readOnly: true }
+  - { name: kafka-user, mountPath: /etc/kafka-user, readOnly: true }
 config:
-  extensions:
-    basic_auth:
-      client_auth:
-        username: otel-writer
-        password: ${env:ES_PASSWORD}
   receivers:
     jaeger: null
     zipkin: null
@@ -42,23 +41,41 @@ config:
         http: null
   exporters:
     debug: null
-    elasticsearch:
-      endpoints: [https://elasticsearch-es-http:9200]
-      auth: { authenticator: basic_auth }
-      tls: { ca_file: /etc/elasticsearch-ca/ca.crt }
-      mapping: { allowed_modes: [otel] }
+    # The agent gets its answer only once Kafka has the logs. If Kafka is down the
+    # agent keeps them and tries again, so nothing waits in this pod's memory.
+    kafka:
+      brokers: [kafka-kafka-bootstrap:9093]
+      logs: { topic: otlp-logs }
+      tls:
+        ca_file: /etc/kafka-ca/ca.crt
+        cert_file: /etc/kafka-user/user.crt
+        key_file: /etc/kafka-user/user.key
+        reload_interval: 1h
+      producer:
+        required_acks: all
+        compression: zstd
+        allow_auto_topic_creation: false
+      retry_on_failure: { enabled: false }
+      sending_queue:
+        wait_for_result: true
+        block_on_overflow: true
+        batch: # Kafka refuses messages over 1 MB
+          sizer: bytes
+          min_size: 500000
+          max_size: 900000
+          flush_timeout: 200ms
     otlp_http/prometheus:
       metrics_endpoint: http://prometheus-server/api/v1/otlp/v1/metrics
     otlp_grpc/tempo:
       endpoint: tempo:4317
       tls: { insecure: true }
   service:
-    extensions: [health_check, basic_auth]
+    extensions: [health_check]
     pipelines:
       logs:
         receivers: [otlp]
         processors: [memory_limiter] # the exporter batches by itself
-        exporters: [elasticsearch]
+        exporters: [kafka]
       metrics:
         receivers: [otlp]
         processors: [memory_limiter, batch]

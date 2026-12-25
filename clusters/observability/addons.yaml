@@ -19,6 +19,19 @@
 - name: elasticsearch
   namespace: observability
   dir: platform/elasticsearch
+- name: strimzi-operator
+  namespace: strimzi-system
+  repoURL: https://strimzi.io/charts/
+  chart: strimzi-kafka-operator
+  version: 1.4.0
+- name: kafka
+  namespace: observability
+  dir: platform/kafka
+- name: otel-logs-writer
+  namespace: observability
+  repoURL: https://open-telemetry.github.io/opentelemetry-helm-charts
+  chart: opentelemetry-collector
+  version: 0.185.0
 - name: prometheus
   namespace: observability
   repoURL: https://prometheus-community.github.io/helm-charts

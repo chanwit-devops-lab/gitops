@@ -1,0 +1,47 @@
+# The log topic, and one user on each side of it. The operator writes each user's
+# client certificate to a Secret with the user's name.
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: otlp-logs
+  namespace: observability
+  labels:
+    strimzi.io/cluster: kafka
+spec:
+  partitions: 3
+  replicas: 1
+  config:
+    retention.ms: 86400000 # Elasticsearch may be down for up to a day
+    retention.bytes: 1073741824 # per partition
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaUser
+metadata:
+  name: otel-gateway
+  namespace: observability
+  labels:
+    strimzi.io/cluster: kafka
+spec:
+  authentication: { type: tls }
+  authorization:
+    type: simple
+    acls:
+      - resource: { type: topic, name: otlp-logs, patternType: literal }
+        operations: [Describe, Write]
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaUser
+metadata:
+  name: otel-logs-writer
+  namespace: observability
+  labels:
+    strimzi.io/cluster: kafka
+spec:
+  authentication: { type: tls }
+  authorization:
+    type: simple
+    acls:
+      - resource: { type: topic, name: otlp-logs, patternType: literal }
+        operations: [Describe, Read]
+      - resource: { type: group, name: elasticsearch-logs, patternType: literal }
+        operations: [Describe, Read]
