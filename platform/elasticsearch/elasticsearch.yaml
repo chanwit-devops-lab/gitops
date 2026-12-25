@@ -1,0 +1,44 @@
+apiVersion: elasticsearch.k8s.elastic.co/v1
+kind: Elasticsearch
+metadata:
+  name: elasticsearch
+  namespace: observability
+spec:
+  version: 9.6.0
+  auth:
+    fileRealm: [{ secretName: otel-writer }]
+    roles: [{ secretName: elasticsearch-roles }]
+  nodeSets:
+    - name: default
+      count: 1
+      config:
+        node.store.allow_mmap: false
+        xpack.ml.enabled: false
+      podTemplate:
+        spec:
+          nodeSelector: { pool: elastic }
+          containers:
+            - name: elasticsearch
+              env: [{ name: ES_JAVA_OPTS, value: -Xms1g -Xmx1g }]
+              resources:
+                requests: { cpu: 200m, memory: 2Gi }
+                limits: { memory: 2Gi }
+      volumeClaimTemplates:
+        - metadata: { name: elasticsearch-data }
+          spec:
+            accessModes: [ReadWriteOnce]
+            resources: { requests: { storage: 5Gi } }
+---
+# Role definitions, not credentials. The operator only reads them from a Secret.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: elasticsearch-roles
+  namespace: observability
+stringData:
+  roles.yml: |
+    otel_writer:
+      cluster: [monitor]
+      indices:
+        - names: ["logs-*"]
+          privileges: [auto_configure, create_doc]

@@ -1,0 +1,109 @@
+# Runs on every node of every cluster. Collects container logs, kubelet metrics
+# and annotated pods, receives OTLP from local pods, and sends it all to the
+# gateway on the observability cluster.
+fullnameOverride: otel-agent
+mode: daemonset
+image:
+  repository: otel/opentelemetry-collector-contrib
+presets:
+  logsCollection: { enabled: true, storeCheckpoints: true }
+  kubernetesAttributes: { enabled: true }
+  kubeletMetrics: { enabled: true }
+tolerations:
+  - operator: Exists
+extraEnvs:
+  - name: CLUSTER_NAME
+    value: "{{ .Values.global.clusterName }}"
+service:
+  enabled: true
+ports:
+  otlp: { hostPort: 0 }
+  otlp-http: { hostPort: 0 }
+  jaeger-compact: { enabled: false }
+  jaeger-thrift: { enabled: false }
+  jaeger-grpc: { enabled: false }
+  zipkin: { enabled: false }
+resources:
+  requests: { cpu: 25m, memory: 96Mi }
+  limits: { memory: 384Mi }
+config:
+  receivers:
+    jaeger: null
+    zipkin: null
+    file_log:
+      start_at: beginning
+    kubelet_stats:
+      insecure_skip_verify: true # kind kubelets use self-signed certificates
+    prometheus:
+      config:
+        scrape_configs:
+          - job_name: annotated-pods
+            scrape_interval: 30s
+            kubernetes_sd_configs:
+              - role: pod
+                selectors:
+                  - role: pod
+                    field: spec.nodeName=${env:K8S_NODE_NAME}
+            relabel_configs:
+              - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_scrape]
+                regex: "true"
+                action: keep
+              - source_labels: [__meta_kubernetes_pod_phase]
+                regex: Running
+                action: keep
+              - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_path]
+                regex: (.+)
+                target_label: __metrics_path__
+              - source_labels: [__meta_kubernetes_pod_ip, __meta_kubernetes_pod_annotation_prometheus_io_port]
+                regex: (.+);(\d+)
+                replacement: $$1:$$2
+                target_label: __address__
+              - source_labels: [__meta_kubernetes_namespace]
+                target_label: k8s_namespace_name
+              - source_labels: [__meta_kubernetes_pod_name]
+                target_label: k8s_pod_name
+  processors:
+    resource:
+      attributes:
+        - { key: k8s.cluster.name, value: "${env:CLUSTER_NAME}", action: upsert }
+    # Lift the common fields of JSON logs. Other fields stay in the body, so one
+    # odd log format cannot break the index mapping.
+    transform/json_logs:
+      error_mode: ignore
+      log_statements:
+        - context: log
+          conditions:
+            - IsString(body) and IsMatch(body, "^\\{.*\\}\\s*$")
+          statements:
+            - set(cache, ParseJSON(body))
+            - set(trace_id.string, cache["trace_id"]) where IsString(cache["trace_id"]) and IsMatch(cache["trace_id"], "^[0-9a-f]{32}$")
+            - set(span_id.string, cache["span_id"]) where IsString(cache["span_id"]) and IsMatch(cache["span_id"], "^[0-9a-f]{16}$")
+            - set(severity_text, cache["level"]) where IsString(cache["level"])
+            - set(severity_number, SEVERITY_NUMBER_DEBUG) where severity_text == "debug"
+            - set(severity_number, SEVERITY_NUMBER_INFO) where severity_text == "info"
+            - set(severity_number, SEVERITY_NUMBER_WARN) where severity_text == "warning" or severity_text == "warn"
+            - set(severity_number, SEVERITY_NUMBER_ERROR) where severity_text == "error"
+            - set(attributes["http.request.method"], cache["method"]) where IsString(cache["method"])
+            - set(attributes["url.path"], cache["path"]) where IsString(cache["path"])
+            - set(attributes["http.response.status_code"], Int(cache["status"])) where IsDouble(cache["status"])
+  exporters:
+    debug: null
+    # Plain gRPC on the Docker network. Use TLS and authentication outside the lab.
+    otlp_grpc:
+      endpoint: observability-control-plane:30417
+      tls: { insecure: true }
+      retry_on_failure: { max_elapsed_time: 0s }
+  service:
+    pipelines:
+      logs:
+        receivers: [otlp]
+        processors: [memory_limiter, k8s_attributes, resource, transform/json_logs, batch]
+        exporters: [otlp_grpc]
+      metrics:
+        receivers: [otlp, prometheus]
+        processors: [memory_limiter, k8s_attributes, resource, batch]
+        exporters: [otlp_grpc]
+      traces:
+        receivers: [otlp]
+        processors: [memory_limiter, k8s_attributes, resource, batch]
+        exporters: [otlp_grpc]

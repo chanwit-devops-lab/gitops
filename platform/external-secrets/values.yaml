@@ -7,3 +7,26 @@ webhook:
   resources: *resources
 certController:
   resources: *resources
+extraObjects:
+  - apiVersion: external-secrets.io/v1
+    kind: ClusterSecretStore
+    metadata:
+      name: openbao
+      annotations:
+        argocd.argoproj.io/sync-wave: "1" # after the webhook that validates it
+    spec:
+      provider:
+        vault:
+          server: http://gitops-control-plane:30200
+          path: secret
+          version: v2
+          auth:
+            kubernetes:
+              mountPath: kubernetes-{{ .Values.global.clusterName }}
+              role: external-secrets
+              serviceAccountRef:
+                name: external-secrets
+                namespace: external-secrets
+                audiences:
+                  - openbao
+                  - https://kubernetes.default.svc.cluster.local

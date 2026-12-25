@@ -1,0 +1,23 @@
+# Keeps nothing: data sources and dashboards come from Git.
+nodeSelector: { pool: general }
+service: { type: NodePort, nodePort: 30102 }
+admin: { existingSecret: grafana-admin }
+resources:
+  requests: { cpu: 50m, memory: 192Mi }
+  limits: { memory: 512Mi }
+grafana.ini:
+  server: { root_url: http://127.0.0.1:7102 }
+  analytics: { reporting_enabled: false, check_for_updates: false, check_for_plugin_updates: false }
+datasources:
+  datasources.yaml:
+    apiVersion: 1
+    datasources:
+      - name: Prometheus
+        uid: prometheus
+        type: prometheus
+        url: http://prometheus-server
+        isDefault: true
+      - name: Tempo
+        uid: tempo
+        type: tempo
+        url: http://tempo:3200

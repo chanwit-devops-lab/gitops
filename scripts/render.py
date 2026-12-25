@@ -15,9 +15,9 @@ OUT = ROOT / ".rendered"
 KUBE_VERSION = "1.35.8"
 
 
-def helm(name, namespace, chart_args, value_files, target):
+def helm(name, namespace, chart_args, value_files, target, extra=()):
     cmd = ["helm", "template", name, *chart_args, "--namespace", namespace,
-           "--kube-version", KUBE_VERSION, "--include-crds", "--skip-tests"]
+           "--kube-version", KUBE_VERSION, "--include-crds", "--skip-tests", *extra]
     for f in value_files:
         if f.exists():
             cmd += ["--values", str(f)]
@@ -41,7 +41,8 @@ def main():
                           else [f"oci://{repo}/{a['chart']}"])
                 values = ROOT / "platform" / a["name"]
                 helm(a["name"], a["namespace"], [*source, "--version", a["version"]],
-                     [values / "values.yaml", values / f"values-{cluster}.yaml"], target)
+                     [values / "values.yaml", values / f"values-{cluster}.yaml"], target,
+                     ["--set", f"global.clusterName={cluster}"])
             else:
                 files = sorted((ROOT / a["dir"]).glob("*.yaml"))
                 if not files:

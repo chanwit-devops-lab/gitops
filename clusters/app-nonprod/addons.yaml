@@ -24,3 +24,8 @@
 - name: kyverno-policies
   namespace: kyverno
   dir: platform/kyverno-policies
+- name: otel-agent
+  namespace: observability
+  repoURL: https://open-telemetry.github.io/opentelemetry-helm-charts
+  chart: opentelemetry-collector
+  version: 0.185.0

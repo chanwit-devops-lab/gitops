@@ -1,0 +1,28 @@
+apiVersion: kibana.k8s.elastic.co/v1
+kind: Kibana
+metadata:
+  name: kibana
+  namespace: observability
+spec:
+  version: 9.6.0
+  count: 1
+  elasticsearchRef: { name: elasticsearch }
+  config:
+    server.publicBaseUrl: http://127.0.0.1:7101
+    telemetry.optIn: false
+    telemetry.allowChangingOptInStatus: false
+  http:
+    tls: { selfSignedCertificate: { disabled: true } } # only published on 127.0.0.1
+    service:
+      spec:
+        type: NodePort
+        ports: [{ name: http, port: 5601, targetPort: 5601, nodePort: 30101 }]
+  podTemplate:
+    spec:
+      nodeSelector: { pool: elastic }
+      containers:
+        - name: kibana
+          env: [{ name: NODE_OPTIONS, value: --max-old-space-size=768 }]
+          resources:
+            requests: { cpu: 100m, memory: 768Mi }
+            limits: { memory: 1280Mi }

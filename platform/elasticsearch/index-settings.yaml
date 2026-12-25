@@ -1,0 +1,54 @@
+# One Elasticsearch node cannot hold replicas, and the lab keeps logs for 3 days.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: elasticsearch-index-settings
+  namespace: observability
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 20
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      nodeSelector: { pool: general }
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: curl
+          image: curlimages/curl:8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c
+          command: [sh, -ec]
+          args:
+            - |
+              put() {
+                printf 'user = "elastic:%s"\n' "$ELASTIC_PASSWORD" |
+                  curl --config - --silent --show-error --fail-with-body --cacert /ca/ca.crt \
+                    --retry 30 --retry-delay 10 --retry-all-errors \
+                    -X PUT -H 'Content-Type: application/json' -d "$2" \
+                    "https://elasticsearch-es-http:9200/$1"
+                echo
+              }
+              put _component_template/logs@custom \
+                '{"template":{"settings":{"index":{"number_of_replicas":0,"lifecycle":{"prefer_ilm":false}}},"lifecycle":{"data_retention":"3d"}}}'
+              put 'logs-*/_settings?allow_no_indices=true&expand_wildcards=all' '{"index":{"number_of_replicas":0}}'
+          env:
+            - name: ELASTIC_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: elasticsearch-es-elastic-user, key: elastic }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+            limits: { memory: 64Mi }
+          volumeMounts: [{ name: ca, mountPath: /ca, readOnly: true }]
+      volumes:
+        - name: ca
+          secret:
+            secretName: elasticsearch-es-http-certs-public
+            items: [{ key: ca.crt, path: ca.crt }]

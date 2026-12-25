@@ -13,3 +13,8 @@
   repoURL: https://openbao.github.io/openbao-helm
   chart: openbao
   version: 0.30.9
+- name: otel-agent
+  namespace: observability
+  repoURL: https://open-telemetry.github.io/opentelemetry-helm-charts
+  chart: opentelemetry-collector
+  version: 0.185.0

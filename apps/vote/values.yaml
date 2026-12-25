@@ -10,6 +10,8 @@ components:
     migrate: ["alembic", "upgrade", "head"]
     env:
       COOKIE_SECURE: "false" # the lab serves plain HTTP on localhost
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-agent.observability:4318
+      OTEL_SERVICE_NAME: vote-back
     resources:
       requests: { cpu: 50m, memory: 128Mi }
       limits: { memory: 256Mi }

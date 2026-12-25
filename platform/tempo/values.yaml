@@ -1,0 +1,8 @@
+tempo:
+  reportingEnabled: false
+  retention: 72h
+  resources:
+    requests: { cpu: 50m, memory: 256Mi }
+    limits: { memory: 768Mi }
+nodeSelector: { pool: general }
+persistence: { enabled: true, size: 2Gi }
