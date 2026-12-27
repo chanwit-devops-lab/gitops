@@ -24,8 +24,6 @@ spec:
   sourceRepos:
     - https://github.com/chanwit-devops-lab/gitops.git
   destinations:
-    - name: app-nonprod
-      namespace: vote
     - name: app-prod
       namespace: vote
   clusterResourceWhitelist:

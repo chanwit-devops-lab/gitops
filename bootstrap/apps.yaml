@@ -12,7 +12,6 @@ spec:
         repoURL: https://github.com/chanwit-devops-lab/gitops.git
         revision: main
         files:
-          - path: apps/*/nonprod.yaml
           - path: apps/*/prod.yaml
   template:
     metadata:
