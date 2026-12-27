@@ -9,4 +9,4 @@ components:
     replicas: 2
 
 database:
-  instances: 3
+  instances: 2
