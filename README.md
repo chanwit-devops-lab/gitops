@@ -11,6 +11,9 @@ a merge to `main` is a deployment and a revert is a rollback.
 | `apps/<app>/` | Shared values, plus one file per environment (`prod.yaml`) |
 | `platform/<component>/` | Shared values. `values-<cluster>.yaml` overrides them for one cluster |
 
+The tools on `platform-dev` are listed in the `gitops-platform` repo instead;
+`bootstrap/gitops-platform.yaml` reads them from there.
+
 To add a component, create `platform/<component>/` and list it in the
 `addons.yaml` of each cluster that needs it.
 
