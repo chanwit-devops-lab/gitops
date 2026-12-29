@@ -55,6 +55,8 @@ def main():
         helm(app.name, app.name, [str(ROOT / "charts" / "web-app")],
              [app / "values.yaml", env], OUT / f"app-{env.stem}" / f"app-{app.name}.yaml")
         count += 1
+    for f in sorted((ROOT / "bootstrap").glob("*.yaml")):
+        (OUT / f"bootstrap-{f.name}").write_text(f.read_text())
     print(f"rendered {count} applications")
 
 

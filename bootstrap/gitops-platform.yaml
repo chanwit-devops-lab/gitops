@@ -1,0 +1,55 @@
+# Tools kept in the gitops-platform repo: one Application per file in its
+# clusters/<cluster>/. Only platform-dev is there so far. A tool must not be
+# listed for the same cluster in both repos.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: gitops-platform
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: https://github.com/chanwit-devops-lab/gitops-platform.git
+        revision: main
+        files:
+          - path: clusters/*/*.yaml
+  template:
+    metadata:
+      name: "{{ .path.basename }}-{{ .name }}"
+      labels:
+        cluster: "{{ .path.basename }}"
+    spec:
+      project: platform
+      destination:
+        name: "{{ .path.basename }}"
+        namespace: "{{ .namespace }}"
+      sources:
+        - repoURL: "{{ .repoURL }}"
+          chart: "{{ .chart }}"
+          targetRevision: "{{ .version }}"
+          helm:
+            releaseName: "{{ .name }}"
+            skipTests: true
+            ignoreMissingValueFiles: true
+            valueFiles:
+              - $values/platform/{{ .name }}/values.yaml
+              - $values/platform/{{ .name }}/values-{{ .path.basename }}.yaml
+        - repoURL: https://github.com/chanwit-devops-lab/gitops-platform.git
+          targetRevision: main
+          ref: values
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
+          - ServerSideApply=true
+          - SkipDryRunOnMissingResource=true
+        retry:
+          limit: 20
+          backoff:
+            duration: 10s
+            factor: 2
+            maxDuration: 3m
